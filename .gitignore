@@ -1,0 +1,18 @@
+# colcon 编译产物
+build/
+install/
+log/
+
+# 大文件 / 模型 / 数据
+*.stp
+*.stl
+*.pcd
+*.db3
+*.onnx
+*.engine
+*.pt
+
+# 杂项
+learn/
+__pycache__/
+.vscode/
