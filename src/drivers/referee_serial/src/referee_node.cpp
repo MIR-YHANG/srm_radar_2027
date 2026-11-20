@@ -5,7 +5,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 #include <vision_interface/msg/match_info.hpp>
-#include <vision_interface/msg/radar2_sentry.hpp>
+#include <vision_interface/msg/radar_to_sentry.hpp>
 
 #include "referee_serial/referee_crc.hpp"
 #include "referee_serial/referee_parser.hpp"
@@ -33,9 +33,9 @@ namespace srm_radar
 
             /* ----------------创建话题发布者与订阅者---------------- */
             match_pub_ = this->create_publisher<vision_interface::msg::MatchInfo>("/match_info", 10); // 向外广播裁判信息
-            map_sub_ = this->create_subscription<vision_interface::msg::Radar2Sentry>(
+            map_sub_ = this->create_subscription<vision_interface::msg::RadarToSentry>(
                 "/Radar2Sentry", rclcpp::SensorDataQoS(),   // 订阅发来的坐标
-                [this](const vision_interface::msg::Radar2Sentry::SharedPtr msg) { on_map(msg); }); // 每次收到消息都进入回调函数on_map
+                [this](const vision_interface::msg::RadarToSentry::SharedPtr msg) { on_map(msg); }); // 每次收到消息都进入回调函数on_map
 
             /* ----------------创建 200Hz 接收与 5Hz 发送定时器---------------- */
             using namespace std::chrono_literals;
@@ -53,7 +53,7 @@ namespace srm_radar
         }
 
         /* ----------------订阅回调：更新坐标，全都转化成厘米---------------- */
-        void on_map(const vision_interface::msg::Radar2Sentry::SharedPtr msg)
+        void on_map(const vision_interface::msg::RadarToSentry::SharedPtr msg)
         {
             for (int i = 0; i < 6; ++i)
             {
@@ -158,7 +158,7 @@ namespace srm_radar
         int retry_cnt_ = 0;             // 断线重连计数器
 
         rclcpp::Publisher<vision_interface::msg::MatchInfo>::SharedPtr match_pub_;
-        rclcpp::Subscription<vision_interface::msg::Radar2Sentry>::SharedPtr map_sub_;
+        rclcpp::Subscription<vision_interface::msg::RadarToSentry>::SharedPtr map_sub_;
         rclcpp::TimerBase::SharedPtr rx_timer_;
         rclcpp::TimerBase::SharedPtr tx_timer_;
     };
