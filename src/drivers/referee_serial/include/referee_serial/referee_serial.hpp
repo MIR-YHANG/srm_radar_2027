@@ -83,6 +83,10 @@ namespace srm_radar
         {
             if (fd_ < 0) { return -1; }                         // 未打开时直接返回 -1
             ssize_t n = ::read(fd_, buf, max_len);              // 尝试从串口读取最多 max_len 字节
+            if (n == 0)
+            {
+                return -1;                                      // read 返回 0 代表串口断开(EOF)，按出错返回 -1
+            }
             if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
             {
                 return 0;                                       // 当前无新数据时属正常情况，返回 0
