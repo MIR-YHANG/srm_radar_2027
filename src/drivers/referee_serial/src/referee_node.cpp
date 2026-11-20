@@ -28,14 +28,14 @@ namespace srm_radar
             }
             else
             {
-                RCLCPP_WARN(this->get_logger(), "Waiting for serial: %s", port_path_.c_str());
+                RCLCPP_WARN(this->get_logger(), "Waiting for serial: %s", port_path_.c_str()); // 即便没检测到串口也不会就此崩溃，后续会每秒尝试重连
             }
 
             /* ----------------创建话题发布者与订阅者---------------- */
-            match_pub_ = this->create_publisher<vision_interface::msg::MatchInfo>("/match_info", 10);
+            match_pub_ = this->create_publisher<vision_interface::msg::MatchInfo>("/match_info", 10); // 向外广播裁判信息
             map_sub_ = this->create_subscription<vision_interface::msg::Radar2Sentry>(
-                "/Radar2Sentry", rclcpp::SensorDataQoS(),
-                [this](const vision_interface::msg::Radar2Sentry::SharedPtr msg) { on_map(msg); });
+                "/Radar2Sentry", rclcpp::SensorDataQoS(),   // 订阅发来的坐标
+                [this](const vision_interface::msg::Radar2Sentry::SharedPtr msg) { on_map(msg); }); // 每次收到消息都进入回调函数on_map
 
             /* ----------------创建 200Hz 接收与 5Hz 发送定时器---------------- */
             using namespace std::chrono_literals;
@@ -52,7 +52,7 @@ namespace srm_radar
             return static_cast<uint16_t>(meters * 100.0f + 0.5f);
         }
 
-        /* ----------------订阅回调：更新桌上最新坐标托盘---------------- */
+        /* ----------------订阅回调：更新坐标，全都转化成厘米---------------- */
         void on_map(const vision_interface::msg::Radar2Sentry::SharedPtr msg)
         {
             for (int i = 0; i < 6; ++i)
@@ -68,21 +68,22 @@ namespace srm_radar
         /* ----------------5Hz 发送定时器：打包 0x0305(57字节) 写入串口---------------- */
         void on_tx()
         {
-            if (!port_.is_open() || !has_map_) { return; }
-
-            MapFrame frame = pack_map(latest_map_, seq_++);
-            const auto* raw = reinterpret_cast<const uint8_t*>(&frame);
-            if (port_.write_bytes(raw, sizeof(frame)) < 0)
+            if (port_.is_open() && has_map_)
             {
-                RCLCPP_WARN(this->get_logger(), "Serial write failed, closing port");
-                port_.close_port();
+                MapFrame frame = pack_map(latest_map_, seq_++);
+                const auto* raw = reinterpret_cast<const uint8_t*>(&frame);
+                if (port_.write_bytes(raw, sizeof(frame)) < 0)
+                {
+                    RCLCPP_WARN(this->get_logger(), "Serial write failed, closing port");
+                    port_.close_port();
+                }
             }
         }
 
         /* ----------------200Hz 接收定时器：非阻塞读串口并喂入状态机---------------- */
         void on_rx()
         {
-            if (!port_.is_open())
+            if (port_.is_open() == false)
             {
                 /* ----------------每200次(约1秒)自动尝试重连串口---------------- */
                 if (++retry_cnt_ >= 200)
@@ -108,7 +109,7 @@ namespace srm_radar
             bool updated = false;
             for (ssize_t i = 0; i < n; ++i)
             {
-                if (parser_.feed(buf[i]) != 0)
+                if (parser_.feed(buf[i]) > 0)
                 {
                     updated = true;
                 }
