@@ -1,9 +1,9 @@
 #pragma once                            // 防止头文件被重复包含
 
-#include <cstdint>                      // 固定宽度整数类型
-#include <cstring>                      // std::memcpy 内存按字节拷贝
-#include "referee_serial/referee_crc.hpp"       // CRC8/CRC16 校验函数
-#include "referee_serial/referee_protocol.hpp"  // 协议帧与接收结构体
+#include <cstdint>
+#include <cstring>
+#include "referee_serial/referee_crc.hpp"
+#include "referee_serial/referee_protocol.hpp"
 
 namespace srm_radar
 {

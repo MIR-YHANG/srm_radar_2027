@@ -1,8 +1,8 @@
 #pragma once                            // 防止头文件被重复包含
 
-#include <cstdint>                      // 固定宽度整数类型
-#include <cstddef>                      // size_t 字节长度类型
-#include "referee_serial/referee_protocol.hpp"  // 引入协议帧结构体
+#include <cstdint>
+#include <cstddef>
+#include "referee_serial/referee_protocol.hpp"
 
 namespace srm_radar
 {
