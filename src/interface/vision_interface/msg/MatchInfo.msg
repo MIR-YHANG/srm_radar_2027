@@ -1,0 +1,11 @@
+int8 self_color
+int16 match_time
+uint8[16] robot_hp
+uint8[6] marks
+uint8 ultimate
+uint32 eventtype
+uint8 large_energy_status
+uint8 dart_hit_target
+uint8 dart_selected_target
+uint8 sentry_go_kill
+bool[4] mark_progress
