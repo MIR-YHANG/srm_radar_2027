@@ -70,8 +70,8 @@ namespace srm_radar
         {
             if (port_.is_open() && has_map_)
             {
-                MapFrame frame = pack_map(latest_map_, seq_++);
-                const auto* raw = reinterpret_cast<const uint8_t*>(&frame);
+                MapFrame frame = pack_map(latest_map_, seq_++);   // 把latest_map_存进MapFrame结构体并计算CRC8/CRC16
+                const auto* raw = reinterpret_cast<const uint8_t*>(&frame);  // 把frame转换成字节指针，方便write
                 if (port_.write_bytes(raw, sizeof(frame)) < 0)
                 {
                     RCLCPP_WARN(this->get_logger(), "Serial write failed, closing port");
