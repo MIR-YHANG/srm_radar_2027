@@ -7,8 +7,11 @@ find_package(rosidl_default_generators REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DetectResult.msg"
+  "msg/FlyPoints.msg"
   "msg/MatchInfo.msg"
-  "msg/Radar2Sentry.msg"
+  "msg/RadarToSentry.msg"
+  "msg/SentryToRadar.msg"
+  "msg/RadarWarn.msg"
   DEPENDENCIES std_msgs
 )
 
