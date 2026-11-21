@@ -73,4 +73,22 @@ namespace srm_radar
         f.crc16 = calc_crc16(raw, sizeof(MapFrame) - 2);        // 校验前55字节：帧头 + 命令字 + 数据段
         return f;                       // 返回打包好的57字节数据帧
     }
+
+    /* ----------------把雷达自主决策打包成28字节的0x0301帧---------------- */
+    inline RadarCmdFrame pack_radar_cmd(RadarCmd data, uint8_t seq)
+    {
+        /* ----------------填充帧头、命令码和数据段---------------- */
+        RadarCmdFrame f{};
+        f.head.sof = kSof;              // 起始字节0xA5
+        f.head.len = sizeof(RadarCmd);  // 数据段固定19字节
+        f.head.seq = seq;               // 写入包序号
+        f.cmd = kCmdInteract;           // 外层命令字0x0301
+        f.data = data;                  // 写入19字节交互头与技能指令
+
+        /* ----------------计算帧头CRC8和整包CRC16---------------- */
+        const auto* raw = reinterpret_cast<const uint8_t*>(&f); // 把结构体首地址转为只读字节指针
+        f.head.crc8 = calc_crc8(raw, 4);                        // 校验帧头前4字节：sof + len + seq
+        f.crc16 = calc_crc16(raw, sizeof(RadarCmdFrame) - 2);   // 校验前26字节：帧头 + 命令字 + 数据段
+        return f;                       // 返回打包好的28字节数据帧
+    }
 }
