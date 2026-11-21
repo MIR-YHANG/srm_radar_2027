@@ -9,6 +9,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DetectResult.msg"
   "msg/FlyPoints.msg"
   "msg/MatchInfo.msg"
+  "msg/RadarCmd.msg"
   "msg/RadarToSentry.msg"
   "msg/SentryToRadar.msg"
   "msg/RadarWarn.msg"
