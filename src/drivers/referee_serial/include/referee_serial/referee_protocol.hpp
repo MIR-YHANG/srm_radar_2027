@@ -12,6 +12,9 @@ namespace srm_radar
     constexpr uint16_t kCmdRobot = 0x0201;      // 本机状态命令，含红/蓝雷达ID（17字节）
     constexpr uint16_t kCmdMark = 0x020C;       // 雷达标记进度位命令（2字节）
     constexpr uint16_t kCmdRadarInfo = 0x020E;  // 雷达自主决策同步命令（8字节）
+    constexpr uint16_t kCmdInteract = 0x0301;   // 机器人交互数据命令
+    constexpr uint16_t kSubCmdRadar = 0x0121;   // 雷达自主决策子内容ID（13字节）
+    constexpr uint16_t kServerId = 0x8080;      // 裁判系统服务器接收ID
 
     #pragma pack(push, 1)                       // 设置结构体按1字节对齐
 
@@ -102,15 +105,40 @@ namespace srm_radar
         uint16_t radius = 0;            // 加固半径（mm）
     };
 
+    /* ----------------0x0301(子ID 0x0121) 雷达自主决策数据段，共19字节---------------- */
+    struct RadarCmd
+    {
+        uint16_t sub_cmd = kSubCmdRadar;        // 指定任务类型
+        uint16_t sender_id = 0;                 // 发送者本机ID：9=红雷达，109=蓝雷达
+        uint16_t receiver_id = kServerId;       // 接收者ID，固定0x8080（服务器）
+        uint8_t vuln_cmd = 0;                   // 双倍易伤触发计数（开局0，每次触发+1）
+        uint8_t password_cmd = 0;               // 密钥指令：0=无操作，1=改己方密钥，2=验对方密钥
+        uint8_t password[6]{};                  // 6字节ASCII码密钥（字母或数字）
+        uint8_t armor_cmd = 0;                  // 装甲加固触发计数（开局0，每次触发+1）
+        uint16_t cx = 0;                        // 圆形加固区域圆心x（mm）
+        uint16_t cy = 0;                        // 圆形加固区域圆心y（mm）
+    };
+
+    /* ----------------0x0301(子ID 0x0121) 完整发送帧，共28字节---------------- */
+    struct RadarCmdFrame
+    {
+        Header head{};                          // 帧头（5字节）
+        uint16_t cmd = kCmdInteract;            // 命令字（固定0x0301）
+        RadarCmd data{};                        // 雷达自主决策数据段（19字节）
+        uint16_t crc16 = 0;                     // CRC16校验码（2字节）
+    };
+
     #pragma pack(pop)                   // 恢复默认对齐方式
 
     /* ----------------编译期结构体字节数校验---------------- */
-    static_assert(sizeof(Header) == 5, "Header must be 5 bytes");           // 帧头必须为5字节
-    static_assert(sizeof(MapData) == 48, "MapData must be 48 bytes");       // 0x0305数据段必须为48字节
-    static_assert(sizeof(MapFrame) == 57, "MapFrame must be 57 bytes");     // 0x0305整帧必须为57字节
-    static_assert(sizeof(GameStatus) == 11, "GameStatus must be 11 bytes"); // 0x0001必须为11字节
-    static_assert(sizeof(RobotHp) == 24, "RobotHp must be 24 bytes");       // 0x0003必须为24字节
-    static_assert(sizeof(RobotStatus) == 17, "RobotStatus must be 17 bytes"); // 0x0201必须为17字节
-    static_assert(sizeof(RadarMark) == 2, "RadarMark must be 2 bytes");     // 0x020C必须为2字节
-    static_assert(sizeof(RadarInfo) == 8, "RadarInfo must be 8 bytes");     // 0x020E必须为8字节
+    static_assert(sizeof(Header) == 5, "Header must be 5 bytes");                       // 帧头必须为5字节
+    static_assert(sizeof(MapData) == 48, "MapData must be 48 bytes");                   // 0x0305数据段必须为48字节
+    static_assert(sizeof(MapFrame) == 57, "MapFrame must be 57 bytes");                 // 0x0305整帧必须为57字节
+    static_assert(sizeof(GameStatus) == 11, "GameStatus must be 11 bytes");             // 0x0001必须为11字节
+    static_assert(sizeof(RobotHp) == 24, "RobotHp must be 24 bytes");                   // 0x0003必须为24字节
+    static_assert(sizeof(RobotStatus) == 17, "RobotStatus must be 17 bytes");           // 0x0201必须为17字节
+    static_assert(sizeof(RadarMark) == 2, "RadarMark must be 2 bytes");                 // 0x020C必须为2字节
+    static_assert(sizeof(RadarInfo) == 8, "RadarInfo must be 8 bytes");                 // 0x020E必须为8字节
+    static_assert(sizeof(RadarCmd) == 19, "RadarCmd must be 19 bytes");                 // 0x0121数据段必须为19字节
+    static_assert(sizeof(RadarCmdFrame) == 28, "RadarCmdFrame must be 28 bytes");       // 0x0121整帧必须为28字节
 }
