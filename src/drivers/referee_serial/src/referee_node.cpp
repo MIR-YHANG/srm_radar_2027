@@ -1,10 +1,12 @@
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <string>
 
 #include <rclcpp/rclcpp.hpp>
 #include <vision_interface/msg/match_info.hpp>
+#include <vision_interface/msg/radar_cmd.hpp>
 #include <vision_interface/msg/radar_to_sentry.hpp>
 
 #include "referee_serial/referee_crc.hpp"
@@ -36,6 +38,9 @@ namespace srm_radar
             map_sub_ = this->create_subscription<vision_interface::msg::RadarToSentry>(
                 "/Radar2Sentry", rclcpp::SensorDataQoS(),   // 订阅发来的坐标
                 [this](const vision_interface::msg::RadarToSentry::SharedPtr msg) { on_map(msg); }); // 每次收到消息都进入回调函数on_map
+            cmd_sub_ = this->create_subscription<vision_interface::msg::RadarCmd>(
+                "/radar_cmd", 10,                           // 订阅自主决策指令
+                [this](const vision_interface::msg::RadarCmd::SharedPtr msg) { on_cmd(msg); });
 
             /* ----------------创建 200Hz 接收与 5Hz 发送定时器---------------- */
             using namespace std::chrono_literals;
@@ -50,6 +55,14 @@ namespace srm_radar
             if (meters <= 0.0f) { return 0; }
             if (meters >= 650.0f) { return 65000; }
             return static_cast<uint16_t>(meters * 100.0f + 0.5f);
+        }
+
+        /* ----------------米转毫米，四舍五入并防越界---------------- */
+        static uint16_t to_mm(float meters)
+        {
+            if (meters <= 0.0f) { return 0; }
+            if (meters >= 65.0f) { return 65000; }
+            return static_cast<uint16_t>(meters * 1000.0f + 0.5f);
         }
 
         /* ----------------订阅回调：更新坐标，全都转化成厘米---------------- */
@@ -76,6 +89,64 @@ namespace srm_radar
                 {
                     RCLCPP_WARN(this->get_logger(), "Serial write failed, closing port");
                     port_.close_port();
+                }
+            }
+        }
+
+        /* ----------------自主决策回调：组装并立即发送 0x0301(0x0121) 帧---------------- */
+        void on_cmd(const vision_interface::msg::RadarCmd::SharedPtr msg)
+        {
+            if (port_.is_open())
+            {
+                bool valid_id = (parser_.robot.id == 9 || parser_.robot.id == 109);
+                bool need_password = (msg->password_cmd == 1 || msg->password_cmd == 2);
+                bool password_ok = (msg->password_cmd == 0 || (need_password && msg->password.size() == 6));
+
+                if (valid_id && password_ok)
+                {
+                    latest_cmd_.sender_id = parser_.robot.id;
+                    if (msg->trigger_vuln) { ++latest_cmd_.vuln_cmd; }
+
+                    if (need_password)
+                    {
+                        latest_cmd_.password_cmd = msg->password_cmd;
+                        std::memcpy(latest_cmd_.password, msg->password.data(), 6);
+                    }
+                    else
+                    {
+                        latest_cmd_.password_cmd = 0;
+                    }
+
+                    if (msg->trigger_armor)
+                    {
+                        ++latest_cmd_.armor_cmd;
+                        latest_cmd_.cx = to_mm(msg->fortify_x);
+                        latest_cmd_.cy = to_mm(msg->fortify_y);
+                    }
+
+                    RadarCmdFrame frame = pack_radar_cmd(latest_cmd_, seq_++);
+                    const auto* raw = reinterpret_cast<const uint8_t*>(&frame);
+                    if (port_.write_bytes(raw, sizeof(frame)) < 0)
+                    {
+                        RCLCPP_WARN(this->get_logger(), "Serial write failed, closing port");
+                        port_.close_port();
+                    }
+                    else
+                    {
+                        RCLCPP_INFO(
+                            this->get_logger(),
+                            "Sent 0x0121: sender=%u vuln=%u password_cmd=%u armor=%u center=(%u,%u)mm",
+                            latest_cmd_.sender_id, latest_cmd_.vuln_cmd, latest_cmd_.password_cmd,
+                            latest_cmd_.armor_cmd, latest_cmd_.cx, latest_cmd_.cy);
+                    }
+                }
+                else if (valid_id)
+                {
+                    RCLCPP_WARN(this->get_logger(), "Invalid password_cmd or password length (need 6 chars)");
+                }
+                else
+                {
+                    RCLCPP_WARN(this->get_logger(), "Unknown radar ID, waiting for 0x0201");
                 }
             }
         }
@@ -153,12 +224,14 @@ namespace srm_radar
 
         /* ----------------发送缓存与ROS2通信句柄---------------- */
         MapData latest_map_{};          // 最新一帧双方坐标（单位cm）
+        RadarCmd latest_cmd_{};         // 最新一帧自主决策缓存（保持计数递增不回退）
         bool has_map_ = false;          // 是否已收到过融合坐标
         uint8_t seq_ = 0;               // 发送帧包序号（0~255循环）
         int retry_cnt_ = 0;             // 断线重连计数器
 
         rclcpp::Publisher<vision_interface::msg::MatchInfo>::SharedPtr match_pub_;
         rclcpp::Subscription<vision_interface::msg::RadarToSentry>::SharedPtr map_sub_;
+        rclcpp::Subscription<vision_interface::msg::RadarCmd>::SharedPtr cmd_sub_;
         rclcpp::TimerBase::SharedPtr rx_timer_;
         rclcpp::TimerBase::SharedPtr tx_timer_;
     };

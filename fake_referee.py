@@ -37,42 +37,59 @@ def build_frame(cmd: int, body: bytes, seq: int) -> bytes:
     return packet + struct.pack("<H", calc_crc16(packet))
 
 
-def parse_0305(buf: bytearray) -> None:
-    while len(buf) >= 57:
+def parse_rx(buf: bytearray) -> None:
+    while len(buf) >= 9:
         idx = buf.find(b"\xA5")
         if idx < 0:
             buf.clear()
             return
         if idx > 0:
             del buf[:idx]
-        if len(buf) < 57:
+        if len(buf) < 5:
             return
         if calc_crc8(bytes(buf[:4])) != buf[4]:
             del buf[0]
             continue
         length, seq = struct.unpack("<HB", bytes(buf[1:4]))
-        cmd = struct.unpack("<H", bytes(buf[5:7]))[0]
-        if length != 48 or cmd != 0x0305:
+        total = length + 9
+        if total > 256:
             del buf[0]
             continue
-        got_crc16 = struct.unpack("<H", bytes(buf[55:57]))[0]
-        if calc_crc16(bytes(buf[:55])) != got_crc16:
+        if len(buf) < total:
+            return
+        cmd = struct.unpack("<H", bytes(buf[5:7]))[0]
+        got_crc16 = struct.unpack("<H", bytes(buf[total - 2 : total]))[0]
+        if calc_crc16(bytes(buf[: total - 2])) != got_crc16:
             del buf[0]
             continue
 
-        coords = struct.unpack("<24H", bytes(buf[7:55]))
-        parts = []
-        for i in range(6):
-            ex, ey = coords[i * 2], coords[i * 2 + 1]
-            if ex or ey:
-                parts.append(f"敌{NAMES[i]}=({ex}cm,{ey}cm)")
-        for i in range(6):
-            ax, ay = coords[12 + i * 2], coords[12 + i * 2 + 1]
-            if ax or ay:
-                parts.append(f"己{NAMES[i]}=({ax}cm,{ay}cm)")
-        coord_str = " ".join(parts) if parts else "全0(未识别)"
-        print(f"[雷达 -> 假裁判] 收到 0x0305 (57字节, seq={seq}): {coord_str}", flush=True)
-        del buf[:57]
+        if cmd == 0x0305 and length == 48:
+            coords = struct.unpack("<24H", bytes(buf[7:55]))
+            parts = []
+            for i in range(6):
+                ex, ey = coords[i * 2], coords[i * 2 + 1]
+                if ex or ey:
+                    parts.append(f"敌{NAMES[i]}=({ex}cm,{ey}cm)")
+            for i in range(6):
+                ax, ay = coords[12 + i * 2], coords[12 + i * 2 + 1]
+                if ax or ay:
+                    parts.append(f"己{NAMES[i]}=({ax}cm,{ay}cm)")
+            coord_str = " ".join(parts) if parts else "全0(未识别)"
+            print(f"[雷达 -> 假裁判] 收到 0x0305 (57字节, seq={seq}): {coord_str}", flush=True)
+        elif cmd == 0x0301 and length == 19:
+            sub_cmd, sender_id, receiver_id, vuln_cmd, pwd_cmd = struct.unpack("<HHHBB", bytes(buf[7:15]))
+            pwd_bytes = bytes(buf[15:21])
+            armor_cmd, cx, cy = struct.unpack("<BHH", bytes(buf[21:26]))
+            if sub_cmd == 0x0121:
+                pwd_str = pwd_bytes.decode("ascii", errors="replace") if any(pwd_bytes) else "(空)"
+                print(
+                    f"[雷达 -> 假裁判] 收到 0x0301/0x0121 (28字节, seq={seq}): "
+                    f"发送者={sender_id} 接收者=0x{receiver_id:04X} | 易伤计数={vuln_cmd} | "
+                    f"密钥指令={pwd_cmd} 密钥={pwd_str} | 加固计数={armor_cmd} 圆心=({cx}mm,{cy}mm)",
+                    flush=True,
+                )
+
+        del buf[:total]
 
 
 def main() -> None:
@@ -131,7 +148,7 @@ def main() -> None:
                 chunk = os.read(fd, 256)
                 if chunk:
                     rx_buf.extend(chunk)
-                    parse_0305(rx_buf)
+                    parse_rx(rx_buf)
             except BlockingIOError:
                 pass
 
