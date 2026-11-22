@@ -1,0 +1,32 @@
+# ==============================================================================
+# SRM RM2027 雷达站 - 点云模块统一参数配置
+# 工程化集中参数设计参考：复旦大学星云 EGA 战队 EGA_Radar_Algorithm (MIT)
+# ==============================================================================
+
+localization_node:
+  ros__parameters:
+    # 离线回放 merged_bag_0.db3 测试时先用配套地图；实车上场切换为 /home/yy/map_2027/RM2027.pcd
+    map_pcd_path: "/home/yy/tdt_ws/config/RM2026.pcd"
+    map_frame: "rm_frame"
+    lidar_frame: "livox_frame"
+
+    # 雷达架设初始粗略位姿（场地坐标系，单位：米 / 角度）
+    init_x: -1.5
+    init_y: 9.0
+    init_z: 3.5
+    init_roll_deg: 0.0
+    init_pitch_deg: 12.0
+    init_yaw_deg: 0.0
+
+    # 点云预处理与 GICP 配准参数
+    accumulate_frames: 20     # 攒帧数量（10Hz 雷达下约 2 秒）
+    grid_deg: 0.1             # 球坐标最远点滤波角度分辨率（度）
+    voxel_size: 0.1           # 体素下采样边长（米）
+    fitness_max: 0.2          # 配准成功阈值（均方误差，越小越准）
+
+    # 雷达自身坐标系下的有效裁剪范围（米）
+    roi_x_min: 5.0
+    roi_x_max: 30.0
+    roi_y_min: -10.0
+    roi_y_max: 8.0
+    roi_z_max: 7.0
