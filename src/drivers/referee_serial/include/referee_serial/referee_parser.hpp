@@ -115,18 +115,9 @@ namespace srm_radar
                 std::memcpy(&hp, body, sizeof(RobotHp));
                 return cmd;
             }
-            if (cmd == kCmdRobot && (len == sizeof(RobotStatus) || len == 13))
+            if (cmd == kCmdRobot && len == sizeof(RobotStatus))
             {
-                robot = RobotStatus{};
-                if (len == sizeof(RobotStatus))
-                {
-                    std::memcpy(&robot, body, sizeof(RobotStatus));
-                }
-                else
-                {
-                    std::memcpy(&robot, body, 12);
-                    robot.power_out = body[12];
-                }
+                std::memcpy(&robot, body, sizeof(RobotStatus));
                 return cmd;
             }
             if (cmd == kCmdMark && len == sizeof(RadarMark))
