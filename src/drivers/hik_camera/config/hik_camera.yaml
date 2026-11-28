@@ -1,0 +1,14 @@
+hik_camera_node:
+  ros__parameters:
+    camera_sn: "DA8419510"
+    topic_name: "camera1/image"
+    frame_id: "camera_optical_frame"
+    apply_camera_params: true
+    mfs_path: ""
+    auto_exposure: false
+    exposure_us: 50000.0
+    auto_gain: false
+    gain_db: 15.0
+    auto_wb: true
+    fps_enable: true
+    fps: 30.0
