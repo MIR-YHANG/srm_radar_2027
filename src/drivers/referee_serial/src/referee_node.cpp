@@ -57,14 +57,6 @@ namespace srm_radar
             return static_cast<uint16_t>(meters * 100.0f + 0.5f);
         }
 
-        /* ----------------米转毫米，四舍五入并防越界---------------- */
-        static uint16_t to_mm(float meters)
-        {
-            if (meters <= 0.0f) { return 0; }
-            if (meters >= 65.0f) { return 65000; }
-            return static_cast<uint16_t>(meters * 1000.0f + 0.5f);
-        }
-
         /* ----------------订阅回调：更新坐标，全都转化成厘米---------------- */
         void on_map(const vision_interface::msg::RadarToSentry::SharedPtr msg)
         {
@@ -120,8 +112,8 @@ namespace srm_radar
                     if (msg->trigger_armor)
                     {
                         ++latest_cmd_.armor_cmd;
-                        latest_cmd_.cx = to_mm(msg->fortify_x);
-                        latest_cmd_.cy = to_mm(msg->fortify_y);
+                        latest_cmd_.cx = msg->fortify_x;
+                        latest_cmd_.cy = msg->fortify_y;
                     }
 
                     RadarCmdFrame frame = pack_radar_cmd(latest_cmd_, seq_++);
