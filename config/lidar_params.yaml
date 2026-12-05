@@ -30,3 +30,27 @@ localization_node:
     roi_y_min: -10.0
     roi_y_max: 8.0
     roi_z_max: 7.0
+
+dynamic_cloud_node:
+  ros__parameters:
+    # 离线回放东北大学赛场包时与 localization_node 共用 RM2026.pcd；实赛切换 RM2027.pcd
+    map_pcd_path: "/home/yy/tdt_ws/config/RM2026.pcd"
+    map_frame: "rm_frame"
+    lidar_frame: "livox_frame"
+
+    # 预膨胀三维定长字节数组去背景参数
+    map_voxel_size: 0.1           # 静态地图预下采样边长（米）
+    mask_voxel_size: 0.05         # 预膨胀细网格边长（米，马赛克分辨率）
+    clear_radius: 0.35            # 静态点剔除半径（米，对应原版 dist_threshold_sq=0.12）
+    accumulate_frames: 3          # 动态点滑动累积帧数（10Hz 下约 0.3 秒）
+
+    # 场地系地面目标有效裁剪范围（米，已彻底裁掉无人机区域）
+    roi_x_min: 3.0
+    roi_x_max: 28.0
+    roi_y_min: 0.0
+    roi_y_max: 15.0
+    roi_z_min: 0.0
+    roi_z_max: 1.4
+
+    # 仅回放东北大学 RM2026 离线包对比验收时开启；RM2027 实赛设为 false
+    enable_rm2026_cutout: true

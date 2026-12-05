@@ -3,7 +3,7 @@
 <package format="3">
   <name>dynamic_cloud</name>
   <version>0.0.1</version>
-  <description>SRM RM2027 ground dynamic point cloud extraction node using pre-dilated voxel hashing</description>
+  <description>SRM RM2027 ground dynamic point cloud extraction node using pre-dilated 3D voxel mask grid</description>
   <maintainer email="yzh18745400028@gmail.com">MIRYHANG</maintainer>
   <license>MIT</license>
 
